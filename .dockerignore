@@ -1,0 +1,14 @@
+# Only api/ and sam_toolkit/{models,utils} are needed in the image.
+.git
+.vscode
+**/__pycache__
+**/*.pyc
+**/.ipynb_checkpoints
+*.ipynb
+notebooks/
+data/
+results/
+code/
+weights/
+sam_toolkit/test_images/
+sam_toolkit/requirements.txt

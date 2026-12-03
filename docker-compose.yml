@@ -1,0 +1,18 @@
+services:
+  mal-api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+      args:
+        INSTALL_DEV: "true"   # includes pytest so tests can run in the container
+    image: myoma-mal-api:latest
+    container_name: myoma-mal-api
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./weights:/app/weights:ro     # checkpoints stay on the host, never baked into the image
+    environment:
+      MAL_DEVICE: ${MAL_DEVICE:-auto}
+      MAL_DEFAULT_SEGMENTER: ${MAL_DEFAULT_SEGMENTER:-sam2.1_tiny}
+      MAL_PRELOAD: ${MAL_PRELOAD:-detector,sam2.1_tiny}
+    restart: unless-stopped

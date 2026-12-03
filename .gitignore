@@ -13,6 +13,14 @@ data/**/images/
 data/**/masks/
 *.zip
 
+# Large upstream checkpoints fetched by api/scripts/download_checkpoints.sh
+# (weights/samed and weights/yolo stay tracked — they are small)
+weights/sam/
+weights/sam2/
+weights/samus/
+weights/medsam/
+*.part
+
 # Large upstream checkpoints (download separately; see README)
 # *.pth
 # *.pt

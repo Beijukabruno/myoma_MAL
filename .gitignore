@@ -1,3 +1,33 @@
+# ---------------------------------------------------------------
+# PRIVATE / PERSONAL DATA — never commit
+# Anything holding patient names, dates of birth, scan dates or
+# other identifiers goes under data/private/.
+# ---------------------------------------------------------------
+data/private/
+**/*patient*.csv
+**/*form_data*.csv
+**/K24_*.csv
+
+# Raw images, masks and archives (pulled from Google Drive, not stored here)
+data/**/images/
+data/**/masks/
+*.zip
+
+# Large upstream checkpoints (download separately; see README)
+# *.pth
+# *.pt
+# !weights/samed/samed_lora.pth
+# !weights/yolo/mixed_data_yolov8.pt
+
+# Python / Jupyter build artefacts
 __pycache__/
 *.pyc
+.ipynb_checkpoints/
+
+# Run outputs
+output/
+runs/
+
+# OS / editor
 .DS_Store
+.vscode/

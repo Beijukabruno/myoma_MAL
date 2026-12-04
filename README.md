@@ -160,6 +160,7 @@ Report: [`results/pipeline/yolo26s_640_data__sam2.1_tiny__test/REPORT.md`](resul
 | | `03_sam_variants_single_image_checks` | Single-image checks per variant |
 | | `04_sam_box_prompt_demo` | Interactive box-prompt demo |
 | | `05_sam_variants_first_checks` | First SAM2 / AutoSAMUS checks on one image (early draft of `03`) |
+| | `archive/` | Original `SAM_evals.ipynb` and `mixed_data_sam_evals.py` (Colab export) kept as-is for reference |
 | `04_detector` | `01_uf_mendeley_eda` | Mendeley dataset EDA, privacy and leakage audit |
 | | `02_yolo_detector_training` | YOLO26 training + full evaluation (Colab-ready) |
 

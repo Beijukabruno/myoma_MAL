@@ -112,6 +112,7 @@ detection/
 ├── prepare_uf_mendeley.py   raw VOC → clean CSVs + YOLO export + dataset card
 ├── publish_hf.py            privacy-checked dataset upload to the Hugging Face Hub
 ├── publish_model.py         trained run → HF model repo (weights, deploy.json, model card)
+├── evaluate_api.py          evaluate the deployed API pipeline (detector → SAM) on a split
 ├── test_report.py           metrics.json → full Markdown test report
 ├── metrics.py               evaluation metrics (numpy; pycocotools optional)
 ├── reporting.py             tables, curves, error galleries

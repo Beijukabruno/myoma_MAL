@@ -12,7 +12,7 @@ the reviewer which pre-labels to check first.
 ```mermaid
 flowchart LR
     A[Ultrasound image] --> B{Box supplied?}
-    B -- no --> C[YOLO detector<br/>trained YOLO26 from hf:// or<br/>legacy weights/yolo/mixed_data_yolov8.pt]
+    B -- no --> C[YOLO26s detector<br/>hf://Beijuka/uterine-fibroid-yolo<br/>fallback: legacy YOLOv8]
     C -->|boxes + detection confidence| D
     B -- yes --> D[Chosen segmenter<br/>SAM2.1-Tiny default]
     D -->|3 candidate masks<br/>+ predicted IoU + logits| E[Explainability]
@@ -107,27 +107,42 @@ curl -s -X POST "localhost:8000/evaluate?model=sam2.1_tiny" -F image=@$IMG -F gt
 
 ## Detector
 
+**Default:** YOLO26s trained on the Mendeley uterine-fibroid dataset (run `yolo26s_640_data`, test AP50 0.978),
+downloaded from the public Hub repo [`Beijuka/uterine-fibroid-yolo`](https://huggingface.co/Beijuka/uterine-fibroid-yolo)
+on first start and cached in the `hf-cache` volume. The pipeline is **YOLO26s → SAM2.1-Tiny** (the best SAM in the benchmark).
+
 The detector is set with `MAL_DETECTOR_WEIGHTS`:
 
 | Value | Meaning |
 |---|---|
-| `yolo/mixed_data_yolov8.pt` (default) | Legacy YOLOv8 from the original MAL work |
-| `hf://<user>/<repo>/model.pt` | A run trained with `notebooks/04_detector/02_yolo_detector_training.ipynb` and published with `python -m detection.publish_model` (downloaded once, cached in the `hf-cache` volume) |
+| `hf://Beijuka/uterine-fibroid-yolo/model.pt` (default) | Trained YOLO26s, latest published version |
+| `hf://Beijuka/uterine-fibroid-yolo/model.pt@<commit>` | Same, pinned to one published version |
+| `yolo/mixed_data_yolov8.pt` | Legacy YOLOv8 trained on open + local data |
 | `/abs/path/model.pt` | Any local Ultralytics weights |
 
 If a `deploy.json` sits next to the weights (the publish script writes one), the API uses its
-**image size** and the **confidence threshold chosen on the validation set**, and `/models` shows the
-run's test AP50, precision and recall. `MAL_DETECTOR_IMGSZ` / `MAL_DETECTION_CONFIDENCE` override them.
+**image size** and the **confidence threshold chosen on the validation set** (0.37 for the default model),
+and `/models` shows the run's test AP50, precision and recall. `MAL_DETECTOR_IMGSZ` /
+`MAL_DETECTION_CONFIDENCE` override them.
 
-Switch to the newly trained detector (best SAM model, SAM2.1-Tiny, stays the default segmenter):
+**Fallback.** If the configured detector cannot be loaded (no internet on first start, repo removed),
+the API loads `MAL_DETECTOR_FALLBACK` (default: the legacy YOLOv8) so it keeps working; `/health` then
+reports `"status": "degraded"` and `"detector_using_fallback": true`, and `/models` gives the reason.
+Set `MAL_DETECTOR_FALLBACK=` (empty) to disable.
 
-```bash
-MAL_DETECTOR_WEIGHTS=hf://Beijuka/uterine-fibroid-yolo/model.pt docker compose up -d
-# private model repo: also export HF_TOKEN=...
-```
+> **Domain caveat.** The default detector was trained only on the Mendeley images, whose fibroid
+> boxes sit on burned-in caliper marks. On the caliper-free local sample `uf_76` it found nothing,
+> where the legacy YOLOv8 (trained on open + local data) did. Check it on local data before relying
+> on it there, and keep `MAL_DETECTOR_WEIGHTS=yolo/mixed_data_yolov8.pt` as the switch back.
 
 Ultralytics is pinned to 8.4.x, which loads YOLOv8, YOLO11 and YOLO26 weights. YOLO27 weights will need
 the Ultralytics release that ships them.
+
+Measure the deployed pipeline on a dataset split through the API:
+
+```bash
+python -m detection.evaluate_api --split test        # writes results/pipeline/<detector>__<segmenter>__test/
+```
 
 ## Models
 
@@ -188,7 +203,8 @@ Environment variables (set in `docker-compose.yml` or a `.env` file):
 | `MAL_DEFAULT_SEGMENTER` | `sam2.1_tiny` | Model used when a request names none |
 | `MAL_PRELOAD` | `detector,sam2.1_tiny` | Models loaded at start-up |
 | `MAL_DEVICE` | `auto` | `auto`, `cpu`, or `cuda` |
-| `MAL_DETECTOR_WEIGHTS` | `yolo/mixed_data_yolov8.pt` | Detector weights: path or `hf://<user>/<repo>/model.pt` |
+| `MAL_DETECTOR_WEIGHTS` | `hf://Beijuka/uterine-fibroid-yolo/model.pt` | Detector weights: path or `hf://<user>/<repo>/model.pt[@rev]` |
+| `MAL_DETECTOR_FALLBACK` | `yolo/mixed_data_yolov8.pt` | Used if the detector cannot be loaded; empty = none |
 | `MAL_DETECTOR_IMGSZ` | from `deploy.json`, else 640 | Detector input size |
 | `MAL_DETECTOR_LABEL` | `fibroid` | Display name for YOLO's class (the legacy model was trained as `item`) |
 | `MAL_DETECTION_CONFIDENCE` | from `deploy.json`, else 0.25 | Default YOLO threshold |

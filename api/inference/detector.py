@@ -70,8 +70,11 @@ def resolve_weights(source: str, weights_dir: Path) -> tuple[Path, dict]:
 
 class YoloDetector:
     def __init__(self, source: str | Path, weights_dir: Path | None = None, device: str = "cpu",
-                 label: str = "", imgsz: int | None = None, confidence: float | None = None):
+                 label: str = "", imgsz: int | None = None, confidence: float | None = None,
+                 fallback: str | None = None):
         self.source = str(source)
+        self.fallback = fallback
+        self.fallback_reason: str | None = None   # set when the fallback weights are in use
         self.weights_dir = Path(weights_dir) if weights_dir else Path(".")
         self.device = device
         self.label = label
@@ -85,6 +88,10 @@ class YoloDetector:
         if not self.source.startswith("hf://"):
             self.weights, self.metadata = resolve_weights(self.source, self.weights_dir)
 
+    @property
+    def using_fallback(self) -> bool:
+        return self.fallback_reason is not None
+
     # ---- status ----------------------------------------------------------
     @property
     def name(self) -> str:
@@ -96,9 +103,11 @@ class YoloDetector:
 
     @property
     def available(self) -> bool:
+        if self.is_loaded:
+            return True
         if self.source.startswith("hf://"):
-            return self.error is None
-        return self.weights is not None and self.weights.is_file()
+            return self.error is None or self.fallback is not None
+        return (self.weights is not None and self.weights.is_file()) or self.fallback is not None
 
     @property
     def imgsz(self) -> int:
@@ -122,21 +131,29 @@ class YoloDetector:
             if self._model is not None:
                 return
             try:
-                if self.weights is None:  # Hub source: download on first load
-                    self.weights, self.metadata = resolve_weights(self.source, self.weights_dir)
-                if not self.weights.is_file():
-                    raise FileNotFoundError(f"YOLO weights not found: {self.weights}")
-                from ultralytics import YOLO
-
-                t0 = time.perf_counter()
-                self._model = YOLO(str(self.weights))
-                self.load_seconds = round(time.perf_counter() - t0, 2)
-                self.error = None
-                log.info("Loaded detector %s (imgsz %d, conf %.3f) in %.1fs", self.name, self.imgsz,
-                         self.default_confidence, self.load_seconds)
+                self._load_from(self.source)
             except Exception as exc:
-                self.error = f"{type(exc).__name__}: {exc}"
-                raise
+                reason = f"{type(exc).__name__}: {exc}"
+                self.error = reason
+                if not self.fallback:
+                    raise
+                log.warning("Detector %s failed (%s); falling back to %s", self.source, reason, self.fallback)
+                self._load_from(self.fallback)
+                self.fallback_reason = reason
+
+    def _load_from(self, source: str) -> None:
+        from ultralytics import YOLO
+
+        weights, metadata = resolve_weights(source, self.weights_dir)
+        if not weights.is_file():
+            raise FileNotFoundError(f"YOLO weights not found: {weights}")
+        t0 = time.perf_counter()
+        model = YOLO(str(weights))
+        self._model, self.weights, self.metadata = model, weights, metadata
+        self.load_seconds = round(time.perf_counter() - t0, 2)
+        self.error = None
+        log.info("Loaded detector %s (imgsz %d, conf %.3f) in %.1fs", self.name, self.imgsz,
+                 self.default_confidence, self.load_seconds)
 
     def detect(self, image_rgb: np.ndarray, confidence: float | None = None,
                max_detections: int = 5) -> list[Detection]:

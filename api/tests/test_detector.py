@@ -27,3 +27,43 @@ def test_deploy_json_sets_imgsz_and_confidence(tmp_path):
 def test_legacy_weights_without_deploy_json(tmp_path):
     det = YoloDetector("yolo/missing.pt", tmp_path)
     assert det.imgsz == 640 and det.default_confidence == 0.25 and det.available is False
+
+
+class _FakeYOLO:
+    def __init__(self, path):
+        if "broken" in path:
+            raise RuntimeError("corrupt weights")
+        self.path = path
+        self.names = {0: "fibroid"}
+
+
+@pytest.fixture
+def fake_ultralytics(monkeypatch):
+    import sys
+    import types
+    monkeypatch.setitem(sys.modules, "ultralytics", types.SimpleNamespace(YOLO=_FakeYOLO))
+
+
+def test_fallback_used_when_primary_fails(tmp_path, fake_ultralytics):
+    (tmp_path / "yolo").mkdir()
+    (tmp_path / "yolo" / "legacy.pt").write_bytes(b"x")
+    (tmp_path / "broken.pt").write_bytes(b"x")
+    det = YoloDetector("broken.pt", tmp_path, fallback="yolo/legacy.pt")
+    det.load()
+    assert det.using_fallback and "corrupt" in det.fallback_reason
+    assert det.name == "legacy.pt" and det.error is None and det.available
+
+
+def test_no_fallback_raises(tmp_path, fake_ultralytics):
+    (tmp_path / "broken.pt").write_bytes(b"x")
+    det = YoloDetector("broken.pt", tmp_path)
+    with pytest.raises(RuntimeError):
+        det.load()
+    assert det.error and not det.using_fallback
+
+
+def test_primary_used_when_it_loads(tmp_path, fake_ultralytics):
+    (tmp_path / "good.pt").write_bytes(b"x")
+    det = YoloDetector("good.pt", tmp_path, fallback="yolo/legacy.pt")
+    det.load()
+    assert not det.using_fallback and det.name == "good.pt"

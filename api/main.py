@@ -45,7 +45,8 @@ def build_pipeline(settings: Settings) -> MALPipeline:
     device = resolve_device(settings.device)
     detector = YoloDetector(settings.detector_weights, settings.weights_dir,
                             device="0" if device.type == "cuda" else "cpu", label=settings.detector_label,
-                            imgsz=settings.detector_imgsz, confidence=settings.detection_confidence)
+                            imgsz=settings.detector_imgsz, confidence=settings.detection_confidence,
+                            fallback=settings.detector_fallback or None)
     registry = SegmenterRegistry(settings.weights_dir, device)
     return MALPipeline(detector, registry, settings)
 

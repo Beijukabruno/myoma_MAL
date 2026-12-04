@@ -34,9 +34,13 @@ class Settings(BaseSettings):
     weights_dir: Path = REPO_ROOT / "weights"
     sam_toolkit_dir: Path = REPO_ROOT / "sam_toolkit"
     detector_weights: str = Field(
+        "hf://Beijuka/uterine-fibroid-yolo/model.pt",
+        description="Path under weights_dir, absolute path, or hf://<user>/<repo>/model.pt[@revision] "
+                    "(a trained run published with detection.publish_model). Default: YOLO26s trained "
+                    "on the Mendeley UF dataset (run yolo26s_640_data).")
+    detector_fallback: str = Field(
         "yolo/mixed_data_yolov8.pt",
-        description="Path under weights_dir, absolute path, or hf://<user>/<repo>/model.pt "
-                    "(a trained run published with detection.publish_model).")
+        description="Used if detector_weights cannot be loaded (e.g. no internet). Empty = no fallback.")
     detector_imgsz: int | None = Field(None, description="Override; default from deploy.json, else 640")
     detector_label: str = Field(
         "fibroid", description="Display name for YOLO's class (the model was trained as 'item'). Empty = keep.")

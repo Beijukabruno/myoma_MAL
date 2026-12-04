@@ -18,9 +18,12 @@ def health(request: Request, pipe: MALPipeline = Depends(get_pipeline)):
     reg, default = pipe.registry, pipe.settings.default_segmenter
     default_status = reg.status(default).value
     loaded = [m for m in reg.ids if reg.status(m) is ModelStatus.LOADED]
-    ok = pipe.detector.available and default_status in ("loaded", "available")
+    ok = (pipe.detector.available and not getattr(pipe.detector, "using_fallback", False)
+          and default_status in ("loaded", "available"))
     return HealthResponse(status="ok" if ok else "degraded", version=__version__,
                           device=str(reg.device), detector_loaded=pipe.detector.is_loaded,
+                          detector=pipe.detector.name,
+                          detector_using_fallback=getattr(pipe.detector, "using_fallback", False),
                           loaded_segmenters=loaded, default_segmenter=default,
                           default_segmenter_status=default_status)
 
@@ -35,7 +38,8 @@ def list_models(pipe: MALPipeline = Depends(get_pipeline)):
         detector=DetectorOut(name=det.name, source=det.source,
                              status="loaded" if det.is_loaded else ("available" if det.available else "unavailable"),
                              imgsz=det.imgsz, default_confidence=det.default_confidence, classes=det.class_names,
-                             load_seconds=det.load_seconds, metadata=det.metadata, error=det.error),
+                             load_seconds=det.load_seconds, metadata=det.metadata, error=det.error,
+                             using_fallback=det.using_fallback, fallback_reason=det.fallback_reason),
         segmenters=[ModelOut(**pipe.registry.describe(m)) for m in pipe.registry.ids],
     )
 

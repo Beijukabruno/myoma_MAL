@@ -13,9 +13,10 @@ services:
       - ./weights:/app/weights:ro     # checkpoints stay on the host, never baked into the image
       - hf-cache:/home/app/.cache/huggingface   # detector weights downloaded from the Hub
     environment:
-      # Detector: legacy YOLOv8 by default; after publishing a trained run use e.g.
-      #   MAL_DETECTOR_WEIGHTS=hf://Beijuka/uterine-fibroid-yolo/model.pt
-      MAL_DETECTOR_WEIGHTS: ${MAL_DETECTOR_WEIGHTS:-yolo/mixed_data_yolov8.pt}
+      # Detector: YOLO26s trained on the Mendeley UF dataset (run yolo26s_640_data), from the Hub.
+      # Pin a version with ...model.pt@<commit>; legacy model: MAL_DETECTOR_WEIGHTS=yolo/mixed_data_yolov8.pt
+      MAL_DETECTOR_WEIGHTS: ${MAL_DETECTOR_WEIGHTS:-hf://Beijuka/uterine-fibroid-yolo/model.pt}
+      MAL_DETECTOR_FALLBACK: ${MAL_DETECTOR_FALLBACK:-yolo/mixed_data_yolov8.pt}   # used if the Hub is unreachable
       HF_TOKEN: ${HF_TOKEN:-}         # only needed if the model repo is private
       MAL_DEVICE: ${MAL_DEVICE:-auto}
       MAL_DEFAULT_SEGMENTER: ${MAL_DEFAULT_SEGMENTER:-sam2.1_tiny}

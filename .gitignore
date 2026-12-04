@@ -48,3 +48,12 @@ results/detector/**/*.onnx
 # OS / editor
 .DS_Store
 .vscode/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# YOLO detector results: exclude model weights
+results/detector/**/*.pt
+results/detector/**/*.onnx

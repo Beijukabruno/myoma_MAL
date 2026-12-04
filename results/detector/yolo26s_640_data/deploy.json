@@ -1,0 +1,15 @@
+{
+  "run": "yolo26s_640_data",
+  "base_model": "yolo26s.pt",
+  "imgsz": 640,
+  "confidence": 0.3697,
+  "class_names": {
+    "0": "fibroid"
+  },
+  "dataset": "Beijuka/uterine-fibroid-ultrasound-yolo",
+  "split": "data.yaml",
+  "test_AP50": 0.9782447247326036,
+  "test_recall": 0.9545454545454546,
+  "test_precision": 0.9618320610687023,
+  "ultralytics": "8.4.227"
+}

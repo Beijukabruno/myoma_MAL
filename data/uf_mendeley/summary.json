@@ -1,0 +1,39 @@
+{
+  "images": 871,
+  "boxes": 863,
+  "background_images": 9,
+  "patients": 788,
+  "leakage_groups": 788,
+  "near_duplicate_pairs": 7,
+  "exact_duplicate_pairs": 3,
+  "size_buckets": {
+    "medium": 464,
+    "large": 365,
+    "small": 34
+  },
+  "splits": {
+    "test": {
+      "images": 134,
+      "boxes": 132,
+      "background": 2,
+      "patients": 123
+    },
+    "train": {
+      "images": 605,
+      "boxes": 600,
+      "background": 6,
+      "patients": 548
+    },
+    "val": {
+      "images": 132,
+      "boxes": 131,
+      "background": 1,
+      "patients": 117
+    }
+  },
+  "authors_split": {
+    "train": 704,
+    "test": 88,
+    "val": 79
+  }
+}

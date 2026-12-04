@@ -19,7 +19,7 @@ BoxQ = Query(None, description="Prompt box 'x1,y1,x2,y2' in pixels. Empty = use 
              examples=["120,80,340,260"])
 MaskQ = Query(False, description="Include each mask as a base64 PNG in the JSON.")
 OverlayQ = Query(False, description="Include an explanatory overlay image (base64 PNG) in the JSON.")
-ConfQ = Query(None, ge=0.0, le=1.0, description="YOLO confidence threshold (default from settings).")
+ConfQ = Query(None, ge=0.0, le=1.0, description="YOLO confidence threshold (default: the detector's validation-chosen threshold).")
 MaxDetQ = Query(None, ge=1, le=50, description="Maximum detections (default from settings).")
 
 
@@ -38,7 +38,7 @@ async def detect(image: UploadFile = File(..., description="Ultrasound image (PN
                  settings: Settings = Depends(deps.get_settings_dep)):
     img = await deps.read_upload(image, settings)
     dets, timings = pipe.detect(img, confidence, max_detections)
-    return DetectResponse(image_size=deps.image_size(img), detector=pipe.detector.weights.name,
+    return DetectResponse(image_size=deps.image_size(img), detector=pipe.detector.name,
                           detections=[DetectionOut(**d.__dict__) for d in dets], timings_ms=timings)
 
 
@@ -76,7 +76,7 @@ async def label(image: UploadFile = File(...), model: SegmenterId | None = Model
     except ModelUnavailableError as exc:
         raise _unavailable(exc)
     return LabelResponse(
-        image_size=deps.image_size(img), model=res.model, detector=pipe.detector.weights.name,
+        image_size=deps.image_size(img), model=res.model, detector=pipe.detector.name,
         instances=[deps.instance_out(i, include_mask) for i in res.instances],
         summary=deps.summary(res.instances), timings_ms=res.timings_ms,
         overlay_png_base64=png_base64(deps.overlay(img, res.instances)) if include_overlay else None)

@@ -32,9 +32,10 @@ def list_models(pipe: MALPipeline = Depends(get_pipeline)):
     return ModelsResponse(
         default_segmenter=pipe.settings.default_segmenter,
         device=str(pipe.registry.device),
-        detector=DetectorOut(weights=det.weights.name,
-                             status="loaded" if det.is_loaded else ("available" if det.available else "missing"),
-                             classes=det.class_names, load_seconds=det.load_seconds),
+        detector=DetectorOut(name=det.name, source=det.source,
+                             status="loaded" if det.is_loaded else ("available" if det.available else "unavailable"),
+                             imgsz=det.imgsz, default_confidence=det.default_confidence, classes=det.class_names,
+                             load_seconds=det.load_seconds, metadata=det.metadata, error=det.error),
         segmenters=[ModelOut(**pipe.registry.describe(m)) for m in pipe.registry.ids],
     )
 

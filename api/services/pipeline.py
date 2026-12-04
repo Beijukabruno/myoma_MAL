@@ -83,9 +83,7 @@ class MALPipeline:
         with timer.stage("detect"):
             dets = self.detector.detect(
                 image,
-                confidence=self.settings.detection_confidence if confidence is None else confidence,
-                max_detections=max_detections or self.settings.max_detections,
-            )
+                confidence=confidence, max_detections=max_detections or self.settings.max_detections)
         return dets, timer.total()
 
     def segment(self, image: np.ndarray, boxes: list[list[float]], model_id: str | None = None,
@@ -116,9 +114,7 @@ class MALPipeline:
         with timer.stage("detect"):
             dets = self.detector.detect(
                 image,
-                confidence=self.settings.detection_confidence if confidence is None else confidence,
-                max_detections=max_detections or self.settings.max_detections,
-            )
+                confidence=confidence, max_detections=max_detections or self.settings.max_detections)
         result = self.segment(image, [d.box for d in dets], model_id,
                               [d.confidence for d in dets], box_source="detector", timer=timer)
         for inst, det in zip(result.instances, dets):
@@ -131,7 +127,7 @@ class MALPipeline:
         if box is not None:
             return box, "user", None
         with timer.stage("detect"):
-            dets = self.detector.detect(image, self.settings.detection_confidence, 1)
+            dets = self.detector.detect(image, None, 1)
         if not dets:
             raise NoDetectionError("YOLO found no fibroid; supply a box to segment anyway.")
         return dets[0].box, "detector", dets[0].confidence
@@ -177,8 +173,7 @@ class MALPipeline:
             # Match detections to the ground truth (standard detection→GT matching):
             # use the YOLO box that overlaps the GT fibroid most, not simply the most confident.
             with timer.stage("detect"):
-                dets = self.detector.detect(image, self.settings.detection_confidence,
-                                            self.settings.max_detections)
+                dets = self.detector.detect(image, None, self.settings.max_detections)
             if not dets:
                 raise NoDetectionError("YOLO found no fibroid; supply a box to evaluate anyway.")
             best = max(dets, key=lambda d: box_iou(d.box, gt_box))

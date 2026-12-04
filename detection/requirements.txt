@@ -1,0 +1,9 @@
+# Detector training / evaluation environment (also installed by the training notebook on Colab).
+# torch is installed separately (CPU wheels in detection/Dockerfile; Colab already has CUDA torch).
+ultralytics>=8.4,<9          # YOLO26 support; YOLO27 will need the release that ships it
+pycocotools>=2.0.8
+huggingface_hub>=0.26
+pandas>=2.0
+matplotlib>=3.8
+opencv-python-headless>=4.9
+pillow>=10.0

@@ -43,9 +43,9 @@ def resolve_device(name: str) -> torch.device:
 
 def build_pipeline(settings: Settings) -> MALPipeline:
     device = resolve_device(settings.device)
-    detector = YoloDetector(settings.weights_dir / settings.detector_weights,
-                            device="0" if device.type == "cuda" else "cpu",
-                            label=settings.detector_label)
+    detector = YoloDetector(settings.detector_weights, settings.weights_dir,
+                            device="0" if device.type == "cuda" else "cpu", label=settings.detector_label,
+                            imgsz=settings.detector_imgsz, confidence=settings.detection_confidence)
     registry = SegmenterRegistry(settings.weights_dir, device)
     return MALPipeline(detector, registry, settings)
 
@@ -57,7 +57,7 @@ def preload(pipe: MALPipeline, names: list[str]) -> None:
                 pipe.detector.load()
             else:
                 pipe.registry.get(name)
-        except (ModelUnavailableError, FileNotFoundError, KeyError) as exc:
+        except Exception as exc:  # keep serving; status is reported by /health and /models
             log.warning("Preload of %s skipped: %s", name, exc)
 
 

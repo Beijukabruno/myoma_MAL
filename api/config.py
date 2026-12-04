@@ -33,7 +33,11 @@ class Settings(BaseSettings):
     # Paths
     weights_dir: Path = REPO_ROOT / "weights"
     sam_toolkit_dir: Path = REPO_ROOT / "sam_toolkit"
-    detector_weights: str = "yolo/mixed_data_yolov8.pt"
+    detector_weights: str = Field(
+        "yolo/mixed_data_yolov8.pt",
+        description="Path under weights_dir, absolute path, or hf://<user>/<repo>/model.pt "
+                    "(a trained run published with detection.publish_model).")
+    detector_imgsz: int | None = Field(None, description="Override; default from deploy.json, else 640")
     detector_label: str = Field(
         "fibroid", description="Display name for YOLO's class (the model was trained as 'item'). Empty = keep.")
 
@@ -46,7 +50,8 @@ class Settings(BaseSettings):
     )
 
     # Detection defaults
-    detection_confidence: float = 0.25
+    detection_confidence: float | None = Field(
+        None, description="Override; default is the validation-chosen threshold in deploy.json, else 0.25")
     max_detections: int = 5
 
     # Upload limits

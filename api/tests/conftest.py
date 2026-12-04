@@ -32,11 +32,16 @@ def gt_mask() -> np.ndarray:
 
 
 class FakeDetector:
-    weights = type("P", (), {"name": "fake_yolo.pt"})()
+    name = "fake_yolo"
+    source = "fake_yolo.pt"
     available = True
     is_loaded = True
     load_seconds = 0.0
     class_names = {0: "UF"}
+    imgsz = 640
+    default_confidence = 0.25
+    metadata = {}
+    error = None
 
     def __init__(self, detections=None):
         self.detections = [Detection(GT_BOX, 0.9, 0, "UF")] if detections is None else detections
@@ -44,8 +49,9 @@ class FakeDetector:
     def load(self):
         pass
 
-    def detect(self, image, confidence=0.25, max_detections=5):
-        return [d for d in self.detections if d.confidence >= confidence][:max_detections]
+    def detect(self, image, confidence=None, max_detections=5):
+        conf = self.default_confidence if confidence is None else confidence
+        return [d for d in self.detections if d.confidence >= conf][:max_detections]
 
 
 class FakePredictor:

@@ -8,6 +8,11 @@ data/private/
 **/*form_data*.csv
 **/K24_*.csv
 
+# External datasets: raw downloads and build outputs (raw VOC XML holds patient names)
+uterine fibroid ultrasound images/
+data/external/
+*.rar
+
 # Raw images, masks and archives (pulled from Google Drive, not stored here)
 data/**/images/
 data/**/masks/
@@ -32,9 +37,13 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 
-# Run outputs
+# Run outputs (training runs, auto-downloaded pretrained weights)
 output/
 runs/
+/datasets/
+notebooks/**/*.pt
+results/detector/**/*.pt
+results/detector/**/*.onnx
 
 # OS / editor
 .DS_Store

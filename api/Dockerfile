@@ -28,7 +28,8 @@ COPY sam_toolkit/models sam_toolkit/models
 COPY sam_toolkit/utils sam_toolkit/utils
 COPY api api
 
-RUN useradd --create-home --uid 1000 app && chown -R app /app
+RUN useradd --create-home --uid 1000 app \
+ && mkdir -p /home/app/.cache/huggingface && chown -R app /app /home/app/.cache
 USER app
 
 EXPOSE 8000

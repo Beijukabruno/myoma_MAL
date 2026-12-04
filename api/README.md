@@ -12,7 +12,7 @@ the reviewer which pre-labels to check first.
 ```mermaid
 flowchart LR
     A[Ultrasound image] --> B{Box supplied?}
-    B -- no --> C[YOLOv8 detector<br/>weights/yolo/mixed_data_yolov8.pt]
+    B -- no --> C[YOLO detector<br/>trained YOLO26 from hf:// or<br/>legacy weights/yolo/mixed_data_yolov8.pt]
     C -->|boxes + detection confidence| D
     B -- yes --> D[Chosen segmenter<br/>SAM2.1-Tiny default]
     D -->|3 candidate masks<br/>+ predicted IoU + logits| E[Explainability]
@@ -105,6 +105,30 @@ curl -s -X POST "localhost:8000/evaluate?model=sam2.1_tiny" -F image=@$IMG -F gt
 
 ---
 
+## Detector
+
+The detector is set with `MAL_DETECTOR_WEIGHTS`:
+
+| Value | Meaning |
+|---|---|
+| `yolo/mixed_data_yolov8.pt` (default) | Legacy YOLOv8 from the original MAL work |
+| `hf://<user>/<repo>/model.pt` | A run trained with `notebooks/04_detector/02_yolo_detector_training.ipynb` and published with `python -m detection.publish_model` (downloaded once, cached in the `hf-cache` volume) |
+| `/abs/path/model.pt` | Any local Ultralytics weights |
+
+If a `deploy.json` sits next to the weights (the publish script writes one), the API uses its
+**image size** and the **confidence threshold chosen on the validation set**, and `/models` shows the
+run's test AP50, precision and recall. `MAL_DETECTOR_IMGSZ` / `MAL_DETECTION_CONFIDENCE` override them.
+
+Switch to the newly trained detector (best SAM model, SAM2.1-Tiny, stays the default segmenter):
+
+```bash
+MAL_DETECTOR_WEIGHTS=hf://Beijuka/uterine-fibroid-yolo/model.pt docker compose up -d
+# private model repo: also export HF_TOKEN=...
+```
+
+Ultralytics is pinned to 8.4.x, which loads YOLOv8, YOLO11 and YOLO26 weights. YOLO27 weights will need
+the Ultralytics release that ships them.
+
 ## Models
 
 | id | Model | Checkpoint (under `weights/`) | Benchmark IoU* | Status |
@@ -164,8 +188,10 @@ Environment variables (set in `docker-compose.yml` or a `.env` file):
 | `MAL_DEFAULT_SEGMENTER` | `sam2.1_tiny` | Model used when a request names none |
 | `MAL_PRELOAD` | `detector,sam2.1_tiny` | Models loaded at start-up |
 | `MAL_DEVICE` | `auto` | `auto`, `cpu`, or `cuda` |
-| `MAL_DETECTOR_LABEL` | `fibroid` | Display name for YOLO's class (trained as `item`) |
-| `MAL_DETECTION_CONFIDENCE` | `0.25` | Default YOLO threshold |
+| `MAL_DETECTOR_WEIGHTS` | `yolo/mixed_data_yolov8.pt` | Detector weights: path or `hf://<user>/<repo>/model.pt` |
+| `MAL_DETECTOR_IMGSZ` | from `deploy.json`, else 640 | Detector input size |
+| `MAL_DETECTOR_LABEL` | `fibroid` | Display name for YOLO's class (the legacy model was trained as `item`) |
+| `MAL_DETECTION_CONFIDENCE` | from `deploy.json`, else 0.25 | Default YOLO threshold |
 | `MAL_MAX_DETECTIONS` | `5` | Default maximum boxes per image |
 | `MAL_MAX_UPLOAD_MB` | `20` | Upload size limit |
 | `MAL_QC_*` | see table above | Quality thresholds |

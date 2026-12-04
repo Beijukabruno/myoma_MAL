@@ -133,10 +133,15 @@ class ModelOut(BaseModel):
 
 
 class DetectorOut(BaseModel):
-    weights: str
+    name: str
+    source: str = Field(description="Local path or hf://<repo>/<file>")
     status: str
+    imgsz: int
+    default_confidence: float = Field(description="Validation-chosen threshold from deploy.json (or override)")
     classes: dict[int, str]
     load_seconds: float | None
+    metadata: dict = Field(description="deploy.json of the trained run (test AP50, recall, ...)")
+    error: str | None = None
 
 
 class ModelsResponse(BaseModel):

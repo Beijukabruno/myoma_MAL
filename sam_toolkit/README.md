@@ -11,9 +11,18 @@ This repository benchmarks and compares the performance of several Segment Anyth
 | Segment Anything 2 (SAM2)      | Original Meta AI SAM2 implementation              | [facebookresearch/sam2](https://github.com/facebookresearch/sam2) |             Success               |             0.6202 (Tiny)               |
 | SAMed                       | Customized Segment Anything Model for Medical Image Segmentation | [hitachinsk/SAMed](https://github.com/hitachinsk/SAMed) |           Failed           |                      |
 | SAMUS                       | SAM adapted for ultrasound segmentation (SAMUS)  | [xianlin7/SAMUS](https://github.com/xianlin7/SAMUS) |         Success             |          0.5470 (SAMUS)            |    
-| MEDSAM                       | SAM adapted for ultrasound segmentation (SAMUS)  | [bowang-lab/SAMUS](https://github.com/bowang-lab/MedSAM) |         Pending             |                      |                                                    
+| MedSAM                      | SAM fine-tuned on 1.5M medical image–mask pairs  | [bowang-lab/MedSAM](https://github.com/bowang-lab/MedSAM) |         Pending (not yet benchmarked) |                      |
 
 > **Note:** Performance metrics for each model are from the best performing weights on a private (US myoma) dataset I am working on.
+
+## In this repository
+
+- Box-prompted evaluation for every variant: `utils/box_prompt_eval.py`.
+- The API (`api/`) serves SAM ViT-B/H, SAM2.1 Tiny/Base+, SAMUS and MedSAM from this code; SAM2.1-Tiny is the default.
+- Large checkpoints are not stored here: `api/scripts/download_checkpoints.sh` fetches them into the repo-level
+  `weights/` folder (the SAMed LoRA weights are in `weights/samed/`).
+- Local fixes vs upstream: SAMUS unused `tkinter`/`turtle` imports removed; SAM/SAMUS checkpoints load with
+  `map_location="cpu"`.
 
 ## Usage
 

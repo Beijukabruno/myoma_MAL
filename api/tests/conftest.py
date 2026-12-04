@@ -42,6 +42,8 @@ class FakeDetector:
     default_confidence = 0.25
     metadata = {}
     error = None
+    using_fallback = False
+    fallback_reason = None
 
     def __init__(self, detections=None):
         self.detections = [Detection(GT_BOX, 0.9, 0, "UF")] if detections is None else detections

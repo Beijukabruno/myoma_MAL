@@ -142,6 +142,8 @@ class DetectorOut(BaseModel):
     load_seconds: float | None
     metadata: dict = Field(description="deploy.json of the trained run (test AP50, recall, ...)")
     error: str | None = None
+    using_fallback: bool = Field(False, description="True if the configured detector failed and the fallback is serving")
+    fallback_reason: str | None = None
 
 
 class ModelsResponse(BaseModel):
@@ -156,6 +158,8 @@ class HealthResponse(BaseModel):
     version: str
     device: str
     detector_loaded: bool
+    detector: str = Field("", description="Name of the detector run serving requests")
+    detector_using_fallback: bool = False
     loaded_segmenters: list[str]
     default_segmenter: str
     default_segmenter_status: str

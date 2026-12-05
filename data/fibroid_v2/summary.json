@@ -1,0 +1,64 @@
+{
+  "images": 1871,
+  "boxes": 2452,
+  "background_images": 9,
+  "by_source": {
+    "mendeley": {
+      "images": 871,
+      "boxes": 863,
+      "groups": 788,
+      "background": 9,
+      "median_box_area_pct": 0.9,
+      "size_buckets": {
+        "medium": 464,
+        "large": 365,
+        "small": 34
+      },
+      "splits": {
+        "train": {
+          "images": 605,
+          "boxes": 600,
+          "groups": 548
+        },
+        "val": {
+          "images": 132,
+          "boxes": 131,
+          "groups": 117
+        },
+        "test": {
+          "images": 134,
+          "boxes": 132,
+          "groups": 123
+        }
+      }
+    },
+    "ufuv": {
+      "images": 1000,
+      "boxes": 1589,
+      "groups": 100,
+      "background": 0,
+      "median_box_area_pct": 7.36,
+      "size_buckets": {
+        "large": 1526,
+        "medium": 63
+      },
+      "splits": {
+        "train": {
+          "images": 700,
+          "boxes": 1117,
+          "groups": 70
+        },
+        "val": {
+          "images": 130,
+          "boxes": 214,
+          "groups": 13
+        },
+        "test": {
+          "images": 170,
+          "boxes": 258,
+          "groups": 17
+        }
+      }
+    }
+  }
+}

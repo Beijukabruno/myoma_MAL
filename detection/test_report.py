@@ -34,6 +34,7 @@ def _ci(r, key):
 def build_report(s: dict, images: dict[str, str] | None = None, model_card: bool = False) -> str:
     v, t = s["val"], s["test"]
     images = images or {}
+    dataset = s.get("dataset", DATASET_REPO)
     sets = [("val", v), ("test", t)]
     parts = []
     if model_card:
@@ -42,14 +43,14 @@ license: agpl-3.0
 library_name: ultralytics
 pipeline_tag: object-detection
 tags: [yolo, ultrasound, uterine-fibroid, medical]
-datasets: [{DATASET_REPO}]
+datasets: [{dataset}]
 ---
 """)
     parts.append(f"""# Fibroid detector — {s['run']}
 
 YOLO detector for uterine fibroids in ultrasound, trained on
-[{DATASET_REPO}](https://huggingface.co/datasets/{DATASET_REPO})
-(source: Yang 2023, Mendeley Data, DOI 10.17632/n2zcmcypgb.2, CC BY 4.0).
+[{dataset}](https://huggingface.co/datasets/{dataset})
+({s.get("dataset_note", "source: Yang 2023, Mendeley Data, DOI 10.17632/n2zcmcypgb.2, CC BY 4.0")}).
 
 > Research use only. Test images come from the same hospital as training and carry burned-in
 > sonographer calipers, so these scores are optimistic for caliper-free scans.
@@ -186,7 +187,11 @@ def write_report(run_dir: Path, model_card: bool = False) -> Path:
                                 ("confusion", "confusion_matrix_normalized.png"), ("pr", "BoxPR_curve.png"))
               if (run_dir / f).exists()}
     out = run_dir / ("README.md" if model_card else "REPORT.md")
-    out.write_text(build_report(s, images, model_card), encoding="utf-8")
+    text = build_report(s, images, model_card)
+    extra = run_dir / "extra_report.md"          # optional run-specific sections (e.g. per-source, baselines)
+    if extra.exists():
+        text += "\n" + extra.read_text(encoding="utf-8")
+    out.write_text(text, encoding="utf-8")
     return out
 
 

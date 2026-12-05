@@ -26,7 +26,8 @@ flowchart LR
 | Detector | **YOLO26s**, test AP50 **0.978** (Mendeley UF test split) | [HF model](https://huggingface.co/Beijuka/uterine-fibroid-yolo) · [report](results/detector/yolo26s_640_data/REPORT.md) |
 | Segmenter | **SAM2.1-Tiny**, best SAM variant (IoU 0.620 on Lydia-37) | [`sam_toolkit/`](sam_toolkit/) · [`results/sam_predictions/`](results/sam_predictions/) |
 | Inference API | FastAPI + Docker; detector → SAM → explainability | [`api/`](api/README.md) |
-| Training dataset | 871 images, pseudonymised, patient-level split (public, CC BY 4.0) | [HF dataset](https://huggingface.co/datasets/Beijuka/uterine-fibroid-ultrasound-yolo) · [`detection/`](detection/README.md) |
+| Training dataset v1 | Mendeley UF: 871 images, pseudonymised, patient-level split (public, CC BY 4.0) | [HF dataset](https://huggingface.co/datasets/Beijuka/uterine-fibroid-ultrasound-yolo) · [`detection/`](detection/README.md) |
+| **Training dataset v2** | **Mendeley UF + UFUV**: 1,871 images, 2,452 boxes, split by patient / video | [HF dataset](https://huggingface.co/datasets/Beijuka/uterine-fibroid-ultrasound-detection-v2) · [audit](detection/sources/AUDIT.md) |
 | End-to-end evaluation | Deployed pipeline on the test split | [report](results/pipeline/yolo26s_640_data__sam2.1_tiny__test/REPORT.md) |
 
 ---
@@ -59,6 +60,7 @@ myoma_MAL/
 │   └── utils/box_prompt_eval.py   One evaluation loop for every SAM variant
 ├── data/                      Annotation and evaluation tables (no images)
 │   ├── uf_mendeley/           Mendeley UF dataset: cleaned, pseudonymised, patient-level split
+│   ├── fibroid_v2/            Dataset v2 tables (Mendeley + UFUV boxes, splits, UFUV frame list)
 │   ├── open_uf/               Same open dataset, earlier one-row-per-image CSV
 │   ├── local_myoma/           Locally labelled myoma boxes + train/test split
 │   ├── mixed/                 Open + local mixed split, YOLOv8 test predictions
@@ -86,6 +88,7 @@ Each main folder has its own README: [api](api/README.md) · [detection](detecti
 |---|---|---|---|
 | **Mendeley UF** — Yang, T. (2023), DOI [10.17632/n2zcmcypgb.2](https://doi.org/10.17632/n2zcmcypgb.2), CC BY 4.0 | 871 (788 patients) | 863 boxes, 1 class | tables in `data/uf_mendeley/`; YOLO dataset on the [Hub](https://huggingface.co/datasets/Beijuka/uterine-fibroid-ultrasound-yolo) |
 | Local myoma (Lydia) | 61 train / 37 test | boxes (+ masks for the SAM benchmark) | tables in `data/local_myoma/`; images on Google Drive |
+| **UFUV** — Xu et al., MICCAI 2024 ([HF](https://huggingface.co/datasets/huihuixu/uterine_fibroid_ultrasound_video_segmentation)), MIT | 1,000 frames used (100 videos) | 1,589 boxes from sonographer masks | labels in `data/fibroid_v2/`; images fetched by `build_ufuv.py` |
 | Mixed (open + local) | see CSVs | boxes | `data/mixed/` |
 
 Key facts about the Mendeley dataset (full analysis in
@@ -96,6 +99,14 @@ Key facts about the Mendeley dataset (full analysis in
   (605 / 132 / 134) keeps each patient in one split; the authors' original split puts 12 test images'
   patients in train.
 - Boxes sit on **burned-in sonographer calipers**, a shortcut a detector can learn (see limitations).
+
+**Dataset v2 and the source audit.** Every public "uterine fibroid" detection set was audited and scored
+([`detection/sources/AUDIT.md`](detection/sources/AUDIT.md)). Five Roboflow projects turned out to be
+re-uploads of the Mendeley images (870 of their 1,428 distinct images) with re-drawn or image-level boxes —
+including the set a 2026 paper used as an "independent" benchmark. Another is hysteroscopy, not ultrasound,
+and another exposes patient names. Only **UFUV** passed: 100 transvaginal videos with sonographer masks, no
+calipers, MIT licence. Dataset v2 = Mendeley + UFUV, split by patient / video
+([EDA](notebooks/05_detector_v2/01_dataset_v2_eda.ipynb)).
 
 ---
 
@@ -109,6 +120,17 @@ Key facts about the Mendeley dataset (full analysis in
 
 Trained for 44 epochs (best at 14) in 4.4 min on an RTX PRO 4000; confidence threshold 0.37 chosen on
 validation. Full breakdown: [`results/detector/yolo26s_640_data/REPORT.md`](results/detector/yolo26s_640_data/REPORT.md).
+
+### v1 detector on caliper-free scans (UFUV test, 17 videos)
+
+| Test set | AP50 | Recall | Note |
+|---|---|---|---|
+| Mendeley test | 0.978 | 0.955 | same hospital, calipers |
+| **UFUV test** | **0.093** | **0.031** | transvaginal, no calipers — the v1 detector does not transfer |
+
+This motivates dataset v2; train it with
+[`notebooks/05_detector_v2/02_yolo_detector_training_v2.ipynb`](notebooks/05_detector_v2/02_yolo_detector_training_v2.ipynb),
+which reports per-source results and this comparison automatically.
 
 ### SAM variants — box-prompted segmentation on Lydia-37 (YOLOv8 boxes)
 
@@ -131,9 +153,9 @@ Report: [`results/pipeline/yolo26s_640_data__sam2.1_tiny__test/REPORT.md`](resul
 
 ### Known limitations
 
-- **Domain shift.** The YOLO26s detector was trained on one hospital's images with calipers. On the
-  caliper-free local sample `uf_76` it found nothing, while the legacy YOLOv8 (trained on open + local
-  data) did. Evaluate on local data, and retrain on open + local images, before relying on it there.
+- **Domain shift.** The v1 YOLO26s detector was trained on one hospital's images with calipers. It found
+  nothing on the caliper-free local sample `uf_76`, and only 3 % of fibroids in the UFUV test videos.
+  Dataset v2 adds caliper-free data; evaluate the v2 model per source and on local data before relying on it.
   Switch back any time with `MAL_DETECTOR_WEIGHTS=yolo/mixed_data_yolov8.pt`.
 - **Quality levels describe the mask, not detection correctness.** On the test split the 3 wrong boxes
   were not flagged more often than correct ones; the flag thresholds are uncalibrated starting values.
@@ -162,7 +184,9 @@ Report: [`results/pipeline/yolo26s_640_data__sam2.1_tiny__test/REPORT.md`](resul
 | | `05_sam_variants_first_checks` | First SAM2 / AutoSAMUS checks on one image (early draft of `03`) |
 | | `archive/` | Original `SAM_evals.ipynb` and `mixed_data_sam_evals.py` (Colab export) kept as-is for reference |
 | `04_detector` | `01_uf_mendeley_eda` | Mendeley dataset EDA, privacy and leakage audit |
-| | `02_yolo_detector_training` | YOLO26 training + full evaluation (Colab-ready) |
+| | `02_yolo_detector_training` | YOLO26 training + full evaluation on dataset v1 (Colab-ready) |
+| `05_detector_v2` | `01_dataset_v2_eda` | Source audit summary + EDA of dataset v2 (Mendeley + UFUV) |
+| | `02_yolo_detector_training_v2` | Training on dataset v2, per-source results, comparison with v1 |
 
 Notebooks in `01`–`03` were written for Google Colab and read data from Google Drive.
 
@@ -175,8 +199,8 @@ Notebooks in `01`–`03` were written for Google Colab and read data from Google
 | Run the API | `docker compose up -d --build` → <http://localhost:8000/docs> |
 | Use the legacy detector | `MAL_DETECTOR_WEIGHTS=yolo/mixed_data_yolov8.pt docker compose up -d` |
 | API tests | `docker compose run --rm --no-deps mal-api pytest -q api/tests` |
-| Rebuild the dataset | `python -m detection.prepare_uf_mendeley` (see [detection/README.md](detection/README.md)) |
-| Train a detector | `notebooks/04_detector/02_yolo_detector_training.ipynb` (Colab GPU) |
+| Rebuild the datasets | `python -m detection.prepare_uf_mendeley` (v1), then `python -m detection.prepare_dataset_v2` (v2) |
+| Train a detector | `notebooks/05_detector_v2/02_yolo_detector_training_v2.ipynb` (GPU; dataset v2) |
 | Publish a trained run | `python -m detection.publish_model results/detector/<run> --repo Beijuka/uterine-fibroid-yolo` |
 | Evaluate the deployed pipeline | `python -m detection.evaluate_api --split test` |
 | Detection tests | `docker build -f detection/Dockerfile -t myoma-detector .` then `docker run --rm -v "$PWD":/work -w /work myoma-detector python -m pytest -q detection/tests` |
@@ -193,5 +217,7 @@ that contains a name from the private map.
 
 - Mendeley UF dataset: CC BY 4.0 — cite Yang, T. (2023), *uterine fibroid ultrasound images*, Mendeley Data,
   DOI 10.17632/n2zcmcypgb.2.
+- UFUV: MIT — cite Xu et al., *LGRNet: Local-Global Reciprocal Network for Uterine Fibroid Segmentation in
+  Ultrasound Videos*, MICCAI 2024. UFUV images are not redistributed; dataset v2 fetches them from the source.
 - Ultralytics YOLO: AGPL-3.0. Vendored SAM-family code keeps its upstream licences (`sam_toolkit/models/LICENSE`).
 - Outputs are pre-labels for clinician review, for research use only — not diagnoses.

@@ -1,0 +1,125 @@
+# Candidate data sources for the combined fibroid detection dataset.
+# Audited 2026-12-05 — see detection/sources/AUDIT.md for evidence and the scoring rubric.
+# Scores: 0-2 per criterion (provenance, annotation, novelty, modality, licence, privacy); max 12.
+# verdict: use | request_only (not pursued — access on request only) | set_aside (ethics/legal) | reject
+
+sources:
+  mendeley_uf:
+    title: uterine fibroid ultrasound images (Yang 2023)
+    url: https://data.mendeley.com/datasets/n2zcmcypgb/2
+    doi: 10.17632/n2zcmcypgb.2
+    licence: CC BY 4.0
+    modality: 2D transabdominal ultrasound (single hospital, several scanners)
+    annotation: bounding boxes, 1 class
+    unique_images: 871
+    independent_units: 788 patients
+    scores: {provenance: 1, annotation: 2, novelty: 2, modality: 2, licence: 2, privacy: 1}
+    total: 10
+    verdict: use
+    notes: core set; patient names in source XML removed; boxes sit on burned-in calipers
+
+  ufuv:
+    title: UFUV — uterine fibroid ultrasound video segmentation (LGRNet, MICCAI 2024)
+    url: https://huggingface.co/datasets/huihuixu/uterine_fibroid_ultrasound_video_segmentation
+    paper: https://arxiv.org/abs/2407.05703
+    licence: MIT (Hugging Face card); repo DATA.md says "email the second author" — confirm with authors
+    modality: 2D transvaginal ultrasound video frames, cropped to the scan sector (no header text)
+    annotation: per-frame segmentation masks by sonographers (per MICCAI reviews); converted to boxes
+    unique_images: 5000 frames
+    independent_units: 100 videos (83 train / 17 test in the release)
+    derived_boxes: 1589 boxes on every 5th frame (1000 frames)
+    scores: {provenance: 2, annotation: 2, novelty: 2, modality: 2, licence: 1, privacy: 2}
+    total: 11
+    verdict: use
+    notes: caliper-free, different probe/domain from Mendeley; split strictly by video
+
+  school_project:
+    title: Uterine Fibroid (school-project-0azth/uterine-fibroid-ztene)
+    url: https://universe.roboflow.com/school-project-0azth/uterine-fibroid-ztene
+    licence: CC BY 4.0 (uploader claim)
+    unique_images: 473 (3315 files incl. flip augmentation; page reports 1890)
+    novelty: 461 of 473 are Mendeley images; 12 web-scraped
+    annotation: boxes cover ~74% of the image for both classes (image-level labels); IoU with Mendeley GT ~0.01
+    scores: {provenance: 0, annotation: 0, novelty: 0, modality: 2, licence: 1, privacy: 2}
+    total: 5
+    verdict: reject
+    notes: used as an "independent benchmark" in a 2026 MDPI paper despite being mostly Mendeley images
+
+  dmzpk:
+    title: Uterine fibroid detection (capstoneproject-2dtrm/uterine-fibroid-detection-dmzpk; fork janhavi-v3qvn/...-yxrch)
+    url: https://universe.roboflow.com/janhavi-v3qvn/uterine-fibroid-detection-dmzpk-yxrch
+    licence: CC BY 4.0 (uploader claim)
+    unique_images: 768 (2501 files)
+    novelty: 659 Mendeley + 109 web-scraped (screenshots, Google images, one iStock watermark)
+    annotation: re-drawn boxes (median IoU 0.41 vs Mendeley GT); corrupted class names ("----", "Uterine fibroid detection - v1 ...")
+    scores: {provenance: 0, annotation: 0, novelty: 1, modality: 2, licence: 0, privacy: 2}
+    total: 5
+    verdict: reject
+
+  capstone_oswew:
+    title: Uterine fibroid (capstoneproject-2dtrm/uterine-fibroid-oswew)
+    url: https://universe.roboflow.com/capstoneproject-2dtrm/uterine-fibroid-oswew
+    unique_images: 666 (660 Mendeley + 6 web)
+    annotation: re-drawn boxes (median IoU 0.42); "non_fibroid" boxes on fibroid images
+    scores: {provenance: 0, annotation: 0, novelty: 0, modality: 2, licence: 1, privacy: 2}
+    total: 5
+    verdict: reject
+
+  nynzzes_v3:
+    title: Uterine Fibroid Detection V3 (nynzzes-workspace)
+    url: https://universe.roboflow.com/nynzzes-workspace/uterine-fibroid-detection-v3
+    unique_images: 870 — a re-upload of Mendeley with the original boxes (IoU 0.95)
+    scores: {provenance: 0, annotation: 2, novelty: 0, modality: 2, licence: 1, privacy: 2}
+    total: 7
+    verdict: reject
+    notes: redundant copy; nothing to add
+
+  project80:
+    title: fibroid (project-p9fxq/fibroid-u5uwv)
+    url: https://universe.roboflow.com/project-p9fxq/fibroid-u5uwv
+    unique_images: 55, all Mendeley, re-drawn boxes (median IoU 0.40)
+    scores: {provenance: 0, annotation: 0, novelty: 0, modality: 2, licence: 1, privacy: 2}
+    total: 5
+    verdict: reject
+
+  siat:
+    title: Uterine Fibroid (siat-wklyw/uterine-fibroid)
+    url: https://universe.roboflow.com/siat-wklyw/uterine-fibroid
+    unique_images: 218
+    modality: NOT ultrasound — animated hysteroscopy video frames, atlas and journal-figure images (63% colour pixels)
+    scores: {provenance: 0, annotation: 1, novelty: 1, modality: 0, licence: 0, privacy: 2}
+    total: 4
+    verdict: reject
+
+  ishak:
+    title: Fibroids detection (ishak-ua4tn/fibroids-detection-dbrzv)
+    url: https://universe.roboflow.com/ishak-ua4tn/fibroids-detection-dbrzv
+    unique_images: 226 screen captures of clinical ultrasound (teaching hospital, Ghana)
+    annotation: plausible fibroid boxes (617), sonographer text labels visible
+    privacy: PATIENT NAMES, AGES AND SCAN DATES VISIBLE in scanner headers; no consent/ethics documentation
+    scores: {provenance: 1, annotation: 1, novelty: 2, modality: 2, licence: 0, privacy: 0}
+    total: 6
+    verdict: set_aside
+    notes: do not train on or re-host; only usable via the source institution with ethics approval and de-identification
+
+  quzhou_mafnet:
+    title: MAF-Net uterine fibroid ultrasound (Quzhou Hospital of TCM, Frontiers in Physiology 2025)
+    url: https://doi.org/10.3389/fphys.2025.1659098
+    unique_images: 1484 (891/297/296), clinician segmentation masks
+    access: 'available from the authors on request ("without undue reservation")'
+    verdict: request_only
+
+  shunde:
+    title: Shunde Hospital uterine fibroid ultrasound detection (Scientific Reports 2023)
+    url: https://www.nature.com/articles/s41598-022-26771-1
+    unique_images: 3870 reported (2020 fibroid / 1850 normal), bounding boxes
+    access: author request (not verified — publisher page behind login)
+    verdict: request_only
+
+  uddmd_2025:
+    title: Uterine disorders classification — symptoms, behaviour and ultrasound (Bangladesh)
+    url: https://data.mendeley.com/datasets/jps36d9fn9/2
+    licence: CC BY 4.0
+    unique_images: unknown; 223 patients, phone photos of ultrasound, no boxes or masks
+    verdict: reject
+    notes: no fibroid boxes or masks; possible future MAL labelling target

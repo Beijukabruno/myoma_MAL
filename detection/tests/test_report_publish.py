@@ -42,3 +42,31 @@ def test_prepare_writes_deploy_json_and_model_card(tmp_path):
     assert deploy["imgsz"] == 640 and deploy["confidence"] == 0.31 and deploy["class_names"] == {"0": "fibroid"}
     card = (run / "README.md").read_text()
     assert card.startswith("---\nlicense: agpl-3.0") and "library_name: ultralytics" in card
+
+
+def test_extra_report_section_is_appended(tmp_path):
+    run = _fake_run(tmp_path)
+    (run / "extra_report.md").write_text("## Per-source results\n\n| source | AP50 |\n")
+    publish_model.prepare(run)
+    for f in ("REPORT.md", "README.md"):
+        assert "## Per-source results" in (run / f).read_text()
+
+
+def test_publish_refuses_to_overwrite_a_different_run(tmp_path, monkeypatch):
+    import pytest
+    run = _fake_run(tmp_path)
+    monkeypatch.setattr(publish_model, "existing_run", lambda api, repo: "yolo26s_640_data")
+    uploads = []
+
+    class FakeApi:
+        def __init__(self, token=None): pass
+        def create_repo(self, *a, **k): uploads.append("create")
+        def upload_file(self, **k): uploads.append(k["path_in_repo"])
+
+    import huggingface_hub
+    monkeypatch.setattr(huggingface_hub, "HfApi", FakeApi)
+    with pytest.raises(SystemExit, match="already holds run"):
+        publish_model.publish(run, "Beijuka/uterine-fibroid-yolo")
+    assert uploads == []                                   # nothing touched
+    publish_model.publish(run, "Beijuka/uterine-fibroid-yolo", allow_overwrite=True)
+    assert "model.pt" in uploads

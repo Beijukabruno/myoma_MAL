@@ -17,7 +17,39 @@ flowchart LR
     N2 --> R[results/detector/&lt;run&gt;/metrics.json]
 ```
 
-## Source dataset
+## Dataset v2 — Mendeley UF + UFUV (current)
+
+A source audit of every public "uterine fibroid" detection set ([`sources/AUDIT.md`](sources/AUDIT.md),
+scores in [`sources/registry.yaml`](sources/registry.yaml)) found only one new, trustworthy source:
+**UFUV** (MICCAI 2024, 100 transvaginal videos, sonographer masks, MIT). The Roboflow sets are mostly
+Mendeley re-uploads with worse labels, one is not ultrasound, one exposes patient names.
+
+| | Mendeley | UFUV | Total |
+|---|---|---|---|
+| images | 871 | 1,000 frames (every 5th of 5,000) | 1,871 |
+| boxes | 863 | 1,589 (from masks) | 2,452 |
+| independent units | 788 patients | 100 videos | |
+| train / val / test images | 605 / 132 / 134 | 700 / 130 / 170 | 1,305 / 262 / 304 |
+
+- Hosted: [Beijuka/uterine-fibroid-ultrasound-detection-v2](https://huggingface.co/datasets/Beijuka/uterine-fibroid-ultrasound-detection-v2)
+  — Mendeley images + all labels + `build_ufuv.py`. **UFUV images are not redistributed**: the script
+  downloads them from the authors' repo (pinned revision, SHA-256 checked).
+- Why it matters: the v1 detector (Mendeley only) reaches AP50 0.978 on Mendeley test but only
+  **0.093 (recall 0.03)** on the UFUV test videos — it does not transfer to caliper-free scans.
+
+```bash
+# Build (needs the v1 inputs below + UFUV extracted to data/external/ufuv/uterine)
+python -m detection.prepare_dataset_v2
+# Publish (dry run first)
+python -m detection.publish_hf --repo Beijuka/uterine-fibroid-ultrasound-detection-v2 \
+  --folder data/external/fibroid_v2/yolo --exclude "images/*/ufuv_*" --dry-run
+```
+
+Notebooks: [`05_detector_v2/01_dataset_v2_eda.ipynb`](../notebooks/05_detector_v2/01_dataset_v2_eda.ipynb) ·
+[`05_detector_v2/02_yolo_detector_training_v2.ipynb`](../notebooks/05_detector_v2/02_yolo_detector_training_v2.ipynb)
+(per-source results + comparison with v1; publish the run to e.g. `Beijuka/uterine-fibroid-yolo-v2`).
+
+## Source dataset (v1: Mendeley UF)
 
 Yang, T. (2023). *uterine fibroid ultrasound images* (v2). Mendeley Data.
 DOI [10.17632/n2zcmcypgb.2](https://doi.org/10.17632/n2zcmcypgb.2) · **CC BY 4.0** (attribution required).
@@ -109,7 +141,13 @@ Tests: `docker run --rm -v "$PWD":/work -w /work myoma-detector python -m pytest
 
 ```text
 detection/
-├── prepare_uf_mendeley.py   raw VOC → clean CSVs + YOLO export + dataset card
+├── prepare_uf_mendeley.py   raw VOC → clean CSVs + YOLO export + dataset card (v1)
+├── prepare_dataset_v2.py    v1 Mendeley + UFUV → dataset v2 (tables, YOLO folder, card, build_ufuv.py)
+├── sources/
+│   ├── AUDIT.md             source audit: evidence, scoring rubric, verdicts
+│   ├── registry.yaml        scored registry of every candidate source
+│   ├── audit.py             indexing, flip-aware hashing, label checks, contact sheets
+│   └── roboflow_api.py      Roboflow metadata/downloads (key from .env, never printed)
 ├── publish_hf.py            privacy-checked dataset upload to the Hugging Face Hub
 ├── publish_model.py         trained run → HF model repo (weights, deploy.json, model card)
 ├── evaluate_api.py          evaluate the deployed API pipeline (detector → SAM) on a split
@@ -120,7 +158,10 @@ detection/
 ├── data/
 │   ├── voc.py               VOC parsing, pseudonymisation, dedupe, grouped split
 │   ├── yolo_export.py       YOLO folder + data.yaml writer
-│   ├── dataset_card.py      Hugging Face README
+│   ├── dataset_card.py      Hugging Face README (v1)
+│   ├── dataset_card_v2.py   Hugging Face README (v2)
+│   ├── ufuv.py              UFUV masks → boxes, video-level split
+│   ├── build_ufuv_template.py   standalone UFUV fetch script shipped with dataset v2
 │   └── eda.py               EDA plot helpers
 ├── tests/test_metrics.py
 ├── requirements.txt
